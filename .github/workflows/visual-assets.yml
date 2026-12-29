@@ -1,0 +1,28 @@
+name: Import free visual assets
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/visual-assets.yml'
+permissions:
+  contents: write
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch CC0 grass and local Three.js
+        run: |
+          mkdir -p assets
+          curl -fL --retry 3 'https://ambientcg.com/get?file=Grass004_1K-JPG.zip' -o /tmp/grass.zip
+          unzip -j -o /tmp/grass.zip '*Color.jpg' '*NormalGL.jpg' '*Roughness.jpg' -d assets
+          curl -fL --retry 3 https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js -o assets/three.module.js
+          curl -fL --retry 3 https://raw.githubusercontent.com/mrdoob/three.js/r170/LICENSE -o assets/THREE-LICENSE.txt
+          printf 'Grass004: ambientCG, CC0 1.0, https://ambientcg.com/view?id=Grass004\n' > assets/CREDITS.txt
+      - name: Save assets
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets
+          git diff --cached --quiet || git commit -m 'Add licensed turf materials and local renderer'
+          git push
