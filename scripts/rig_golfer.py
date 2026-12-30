@@ -4,6 +4,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath="assets/realistic-golfer.glb")
 meshes=[o for o in bpy.context.scene.objects if o.type=="MESH"]
 assert meshes, "No meshes"
+bpy.ops.object.select_all(action="DESELECT")
 for o in meshes:
     m=o.matrix_world.copy()
     o.parent=None
@@ -58,7 +59,7 @@ for o in meshes:
         total=sum(w for w,n in weights)
         for w,n in weights:groups[n].add([v.index],w/total,"REPLACE")
     o.parent=rig
-    mod=o.modifiers.new("Golfer skin","ARMATURE");mod.object=rig
+    mod=o.modifiers.new("Golfer skin","ARMATURE");mod.object=rig;mod.use_deform_preserve_volume=True
 bpy.context.scene.render.fps=30
 for name,frames in {
 "Idle":[(1,0),(31,.025),(61,0)],
@@ -77,10 +78,10 @@ for name,frames in {
             for s,d in [("L",1),("R",-1)]:
                 rot("thigh"+s,.48*k*d);rot("shin"+s,max(0,-k*d)*.55);rot("upperarm"+s,-.3*k*d)
         elif name in ("Swing","Putt"):
-            rot("hips",0,0,.25*k);rot("spine",.12,0,.35*k);rot("chest",.12,0,.55*k)
+            rot("hips",0,.18*k,0);rot("spine",.04,.12*k,0);rot("chest",.04,.22*k,0)
             for s,d in [("L",1),("R",-1)]:
-                rot("upperarm"+s,-.55+.55*k,0,d*.35+.65*k)
-                rot("forearm"+s,-.55,0,.2*k)
+                rot("upperarm"+s,-.18+.22*k,0,d*.12+.18*k)
+                rot("forearm"+s,-.22,0,.08*k)
         else:rot("chest",k)
         for b in rig.pose.bones:b.keyframe_insert(data_path="rotation_euler",frame=f,group=b.name)
     track=rig.animation_data.nla_tracks.new();track.name=name;track.strips.new(name,1,action);track.mute=True
