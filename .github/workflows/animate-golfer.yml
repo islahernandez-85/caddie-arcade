@@ -1,0 +1,47 @@
+name: Animate golfer
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - scripts/rig_golfer.py
+      - .github/workflows/animate-golfer.yml
+permissions:
+  contents: write
+jobs:
+  rig:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender
+      - run: blender -b --python-exit-code 1 --python scripts/rig_golfer.py
+      - run: |
+          python - <<'PY'
+          import json,struct
+          with open('assets/animated-golfer.glb','rb') as f:
+              assert f.read(4)==b'glTF'
+              f.read(8)
+              n,t=struct.unpack('<II',f.read(8))
+              d=json.loads(f.read(n))
+          assert d.get('skins'), 'No skin'
+          names={a['name'] for a in d.get('animations',[])}
+          assert {'Idle','Walk','Swing','Putt'} <= names, names
+          PY
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('game.js')
+          s=p.read_text().replace('./assets/realistic-golfer.glb','./assets/animated-golfer.glb')
+          a=s.index(' // Motion data:')
+          b=s.index('\n},undefined,error',a)
+          s=s[:a]+s[b:]
+          s=s.replace('humanAction=humanActions.idle;', 'for(const key of ["swing","putt"]){const action=humanActions[key];if(action){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;}}\n humanAction=humanActions.idle;')
+          p.write_text(s)
+          p=Path('index.html')
+          import re
+          p.write_text(re.sub(r'game\.js(?:\?[^"\x27 ]*)?', 'game.js?v=animated-golfer-10',p.read_text()))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/animated-golfer.glb game.js index.html
+          git commit -m "Integrate validated animated golfer" || exit 0
+          git push
