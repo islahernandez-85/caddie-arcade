@@ -65,7 +65,7 @@ $('club').addEventListener('change',()=>{const c=$('club').value;clubHead.scale.
 let humanMixer=null,humanActions={},humanAction=null,humanModel=null;
 const originalBody=[...golfer.children];
 const equipment=arms.children.filter(o=>o===club||o===grip||o.geometry?.type==='BoxGeometry');
-import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('./assets/animated-golfer.glb',async gltf=>{
+import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('./assets/realistic-golfer.glb',async gltf=>{
  let model=gltf.scene;
  model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model),height=bounds.max.y-bounds.min.y;
@@ -76,11 +76,11 @@ import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoad
  const mixer=new T.AnimationMixer(model); const bones=[];model.traverse(o=>{if(o.isBone)bones.push(o);}); model.userData.swingBones=bones.filter(b=>/spine|chest|upperarm|shoulder|forearm/i.test(b.name));
  for(const clip of gltf.animations){if(/walk/i.test(clip.name))humanActions.walk=mixer.clipAction(clip);if(/idle/i.test(clip.name))humanActions.idle=mixer.clipAction(clip);if(/swing|golf/i.test(clip.name))humanActions.swing=mixer.clipAction(clip);if(/putt/i.test(clip.name))humanActions.putt=mixer.clipAction(clip);}
  humanActions.idle ||= humanActions.walk || (gltf.animations.length ? mixer.clipAction(gltf.animations[0]) : null); humanActions.walk ||= humanActions.idle;
- originalBody.forEach(o=>{if(o!==shoulders)o.visible=false;});
- arms.children.forEach(o=>{o.visible=gltf.animations.length>0&&equipment.includes(o);});
+ originalBody.forEach(o=>{o.visible=false;});
+ arms.children.forEach(o=>{o.visible=false;});
  golfer.add(model);humanModel=model;humanMixer=mixer;
  for(const key of ["swing","putt"]){const action=humanActions[key];if(action){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;}}
- humanAction=humanActions.idle;humanAction?.play();
+ humanAction=null;humanMixer=null;
 
 },undefined,error=>{console.error('Golfer asset unavailable',error);document.getElementById('status').textContent='Realistic golfer failed to load';})).catch(e=>console.warn('Golfer loader unavailable',e));
 function animateHuman(dt,walking){
