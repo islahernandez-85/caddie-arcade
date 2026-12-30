@@ -65,7 +65,7 @@ $('club').addEventListener('change',()=>{const c=$('club').value;clubHead.scale.
 let humanMixer=null,humanActions={},humanAction=null,humanModel=null;
 const originalBody=[...golfer.children];
 const equipment=arms.children.filter(o=>o===club||o===grip||o.geometry?.type==='BoxGeometry');
-import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('https://cdn.mint.gg/owned-artifacts/bd2a73f94e86d2c10ccb3d99ef45cec8e25c845198e14e280dc7c9f90960efb9',async gltf=>{
+import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('./assets/realistic-golfer.glb',async gltf=>{
  let model=gltf.scene;
  try {
   if(!gltf.animations.length){
