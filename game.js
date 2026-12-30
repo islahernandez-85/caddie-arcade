@@ -65,8 +65,20 @@ $('club').addEventListener('change',()=>{const c=$('club').value;clubHead.scale.
 let humanMixer=null,humanActions={},humanAction=null,humanModel=null;
 const originalBody=[...golfer.children];
 const equipment=arms.children.filter(o=>o===club||o===grip||o.geometry?.type==='BoxGeometry');
-import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('https://cdn.mint.gg/owned-artifacts/bd2a73f94e86d2c10ccb3d99ef45cec8e25c845198e14e280dc7c9f90960efb9',gltf=>{
- const model=gltf.scene;model.updateMatrixWorld(true);
+import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('https://cdn.mint.gg/owned-artifacts/bd2a73f94e86d2c10ccb3d99ef45cec8e25c845198e14e280dc7c9f90960efb9',async gltf=>{
+ let model=gltf.scene;
+ try {
+  if(!gltf.animations.length){
+   window.THREE={...T,GLTFLoader:(await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js')).GLTFLoader};
+   await import('https://easy-rig.vercel.app/api/easyrig');
+   if(!window.EasyRig)throw new Error('EasyRig unavailable');
+   window.EasyRig.init({debug:true,config:{enableMuscleSystem:false,enableFacialRig:false}});
+   const rig=await window.EasyRig.load('caddie-golfer',model);
+   model=rig.getModel();
+   console.info('Golfer automatic rig loaded',rig.getSkeleton());
+  }
+ }catch(error){console.warn('Golfer automatic rig failed',error);}
+ model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model),height=bounds.max.y-bounds.min.y;
  if(!Number.isFinite(height)||height<.001)return;
  const scale=1.82/height;
