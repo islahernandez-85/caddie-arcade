@@ -1,0 +1,92 @@
+import bpy, math
+from mathutils import Vector
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath="assets/realistic-golfer.glb")
+meshes=[o for o in bpy.context.scene.objects if o.type=="MESH"]
+assert meshes, "No meshes"
+for o in meshes:
+    m=o.matrix_world.copy()
+    o.parent=None
+    o.matrix_world=m
+    bpy.context.view_layer.objects.active=o
+    o.select_set(True)
+    bpy.ops.object.transform_apply(location=True,rotation=True,scale=True)
+    o.select_set(False)
+pts=[v.co for o in meshes for v in o.data.vertices]
+lo=Vector(tuple(min(v[i] for v in pts) for i in range(3)))
+hi=Vector(tuple(max(v[i] for v in pts) for i in range(3)))
+h=hi.z-lo.z
+assert h>0
+center=(lo+hi)/2
+for o in meshes:
+    for v in o.data.vertices:
+        v.co=(v.co-Vector((center.x,center.y,lo.z)))/h*1.82
+arm=bpy.data.armatures.new("GolferSkeleton")
+rig=bpy.data.objects.new("GolferRig",arm)
+bpy.context.collection.objects.link(rig)
+bpy.context.view_layer.objects.active=rig
+rig.select_set(True)
+bpy.ops.object.mode_set(mode="EDIT")
+segments={}
+def bone(n,a,b,p=None):
+    e=arm.edit_bones.new(n);e.head=a;e.tail=b
+    if p:e.parent=arm.edit_bones[p]
+    segments[n]=(Vector(a),Vector(b))
+bone("hips",(0,0,.86),(0,0,1.04))
+bone("spine",(0,0,1.04),(0,0,1.28),"hips")
+bone("chest",(0,0,1.28),(0,0,1.48),"spine")
+bone("head",(0,0,1.48),(0,0,1.8),"chest")
+for s,x in [("L",1),("R",-1)]:
+    bone("upperarm"+s,(x*.19,0,1.43),(x*.29,0,1.15),"chest")
+    bone("forearm"+s,(x*.29,0,1.15),(x*.32,-.03,.91),"upperarm"+s)
+    bone("thigh"+s,(x*.11,0,.91),(x*.12,0,.48),"hips")
+    bone("shin"+s,(x*.12,0,.48),(x*.12,0,.10),"thigh"+s)
+    bone("foot"+s,(x*.12,0,.10),(x*.12,-.17,.04),"shin"+s)
+bpy.ops.object.mode_set(mode="OBJECT")
+for o in meshes:
+    for mod in list(o.modifiers):
+        if mod.type=="ARMATURE":o.modifiers.remove(mod)
+    o.vertex_groups.clear()
+    groups={n:o.vertex_groups.new(name=n) for n in segments}
+    for v in o.data.vertices:
+        distances=[]
+        for n,(a,b) in segments.items():
+            d=b-a
+            t=max(0,min(1,(v.co-a).dot(d)/d.length_squared))
+            distances.append(((v.co-a-t*d).length,n))
+        weights=[(1/(d+.025)**4,n) for d,n in sorted(distances)[:3]]
+        total=sum(w for w,n in weights)
+        for w,n in weights:groups[n].add([v.index],w/total,"REPLACE")
+    o.parent=rig
+    mod=o.modifiers.new("Golfer skin","ARMATURE");mod.object=rig
+bpy.context.scene.render.fps=30
+for name,frames in {
+"Idle":[(1,0),(31,.025),(61,0)],
+"Walk":[(1,0),(8,1),(16,0),(23,-1),(31,0)],
+"Swing":[(1,0),(20,-1),(26,.35),(34,1),(49,0)],
+"Putt":[(1,0),(20,-.22),(26,.08),(34,.25),(49,0)]
+}.items():
+    action=bpy.data.actions.new(name)
+    rig.animation_data_create()
+    rig.animation_data.action=action
+    for f,k in frames:
+        for b in rig.pose.bones:
+            b.rotation_mode="XYZ";b.rotation_euler=(0,0,0)
+        def rot(n,x=0,y=0,z=0):rig.pose.bones[n].rotation_euler=(x,y,z)
+        if name=="Walk":
+            for s,d in [("L",1),("R",-1)]:
+                rot("thigh"+s,.48*k*d);rot("shin"+s,max(0,-k*d)*.55);rot("upperarm"+s,-.3*k*d)
+        elif name in ("Swing","Putt"):
+            rot("hips",0,0,.25*k);rot("spine",.12,0,.35*k);rot("chest",.12,0,.55*k)
+            for s,d in [("L",1),("R",-1)]:
+                rot("upperarm"+s,-.55+.55*k,0,d*.35+.65*k)
+                rot("forearm"+s,-.55,0,.2*k)
+        else:rot("chest",k)
+        for b in rig.pose.bones:b.keyframe_insert(data_path="rotation_euler",frame=f,group=b.name)
+    track=rig.animation_data.nla_tracks.new();track.name=name;track.strips.new(name,1,action);track.mute=True
+    rig.animation_data.action=None
+for track in rig.animation_data.nla_tracks:track.mute=False
+bpy.ops.object.select_all(action="DESELECT")
+rig.select_set(True)
+for o in meshes:o.select_set(True)
+bpy.ops.export_scene.gltf(filepath="assets/animated-golfer.glb",export_format="GLB",use_selection=True,export_animations=True,export_nla_strips=True)
