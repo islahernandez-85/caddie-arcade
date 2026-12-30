@@ -33,18 +33,24 @@ def bone(n,a,b,p=None):
     e=arm.edit_bones.new(n);e.head=a;e.tail=b
     if p:e.parent=arm.edit_bones[p]
     segments[n]=(Vector(a),Vector(b))
-bone("hips",(0,0,.86),(0,0,1.04))
+bone("root",(0,0,0),(0,0,.15))
+bone("hips",(0,0,.86),(0,0,1.04),"root")
 bone("spine",(0,0,1.04),(0,0,1.28),"hips")
 bone("chest",(0,0,1.28),(0,0,1.48),"spine")
-bone("head",(0,0,1.48),(0,0,1.8),"chest")
+bone("neck",(0,0,1.48),(0,0,1.57),"chest")
+bone("head",(0,0,1.57),(0,0,1.8),"neck")
 for s,x in [("L",1),("R",-1)]:
-    bone("upperarm"+s,(x*.19,0,1.43),(x*.29,0,1.15),"chest")
+    bone("clavicle"+s,(0,0,1.43),(x*.19,0,1.43),"chest")
+    bone("upperarm"+s,(x*.19,0,1.43),(x*.29,0,1.15),"clavicle"+s)
     bone("forearm"+s,(x*.29,0,1.15),(x*.32,-.03,.91),"upperarm"+s)
     bone("hand"+s,(x*.32,-.03,.91),(x*.32,-.03,.82),"forearm"+s)
     bone("thigh"+s,(x*.11,0,.91),(x*.12,0,.48),"hips")
     bone("shin"+s,(x*.12,0,.48),(x*.12,0,.10),"thigh"+s)
     bone("foot"+s,(x*.12,0,.10),(x*.12,-.17,.04),"shin"+s)
+    bone("toe"+s,(x*.12,-.17,.04),(x*.12,-.25,.04),"foot"+s)
 bpy.ops.object.mode_set(mode="OBJECT")
+arm.bones["root"].use_deform=False
+segments.pop("root")
 for o in meshes:
     for mod in list(o.modifiers):
         if mod.type=="ARMATURE":o.modifiers.remove(mod)
@@ -92,7 +98,8 @@ for name,frames in {
         def rot(n,x=0,y=0,z=0):rig.pose.bones[n].rotation_euler=(x,y,z)
         if name=="Walk":
             for s,d in [("L",1),("R",-1)]:
-                rot("thigh"+s,.48*k*d);rot("shin"+s,max(0,-k*d)*.55);rot("upperarm"+s,-.3*k*d)
+                rot("thigh"+s,.35*k*d);rot("shin"+s,max(0,-k*d)*.48);rot("foot"+s,-.15*k*d);rot("toe"+s,max(0,k*d)*.12);rot("upperarm"+s,-.22*k*d);rot("forearm"+s,-.12)
+            rot("hips",0,.06*k,0);rot("chest",0,-.08*k,0)
         elif name in ("Swing","Putt"):
             rot("hips",0,.18*k,0);rot("spine",.04,.12*k,0);rot("chest",.04,.22*k,0)
             for s,d in [("L",1),("R",-1)]:
