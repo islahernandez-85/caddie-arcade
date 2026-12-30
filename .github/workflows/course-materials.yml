@@ -1,0 +1,27 @@
+name: Import course materials
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/course-materials.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p assets
+          curl -fL --retry 3 https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/noon_grass_1k.hdr -o assets/noon_grass_1k.hdr
+          curl -fL --retry 3 https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/RGBELoader.js -o assets/RGBELoader.js
+          sed -i "s/from 'three'/from '.\/three.module.js'/" assets/RGBELoader.js
+          curl -fL --retry 3 'https://ambientcg.com/get?file=Ground090_1K-JPG.zip' -o /tmp/sand.zip
+          unzip -jo /tmp/sand.zip '*Color.jpg' '*NormalGL.jpg' '*Roughness.jpg' -d assets
+          printf '\nNoon Grass: Poly Haven, CC0. Ground090: ambientCG, CC0.\n' >> assets/CREDITS.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets
+          git diff --cached --quiet || git commit -m 'Import photographic sky and sand materials'
+          git pull --rebase
+          git push
