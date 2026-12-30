@@ -65,7 +65,7 @@ $('club').addEventListener('change',()=>{const c=$('club').value;clubHead.scale.
 let humanMixer=null,humanActions={},humanAction=null,humanModel=null;
 const originalBody=[...golfer.children];
 const equipment=arms.children.filter(o=>o===club||o===grip||o.geometry?.type==='BoxGeometry');
-import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('./assets/golfer.glb',gltf=>{
+import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('https://cdn.mint.gg/owned-artifacts/bd2a73f94e86d2c10ccb3d99ef45cec8e25c845198e14e280dc7c9f90960efb9',gltf=>{
  const model=gltf.scene;model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model),height=bounds.max.y-bounds.min.y;
  if(!Number.isFinite(height)||height<.001)return;
@@ -76,7 +76,7 @@ import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoad
  for(const clip of gltf.animations){if(/walk/i.test(clip.name))humanActions.walk=mixer.clipAction(clip);if(/idle/i.test(clip.name))humanActions.idle=mixer.clipAction(clip);if(/swing|golf/i.test(clip.name))humanActions.swing=mixer.clipAction(clip);if(/putt/i.test(clip.name))humanActions.putt=mixer.clipAction(clip);}
  humanActions.idle ||= humanActions.walk || (gltf.animations.length ? mixer.clipAction(gltf.animations[0]) : null); humanActions.walk ||= humanActions.idle;
  originalBody.forEach(o=>{if(o!==shoulders)o.visible=false;});
- arms.children.forEach(o=>{o.visible=equipment.includes(o);});
+ arms.children.forEach(o=>{o.visible=gltf.animations.length>0&&equipment.includes(o);});
  golfer.add(model);humanModel=model;humanMixer=mixer;
  humanAction=humanActions.idle;humanAction?.play();
 },undefined,()=>console.warn('Golfer asset unavailable'))).catch(e=>console.warn('Golfer loader unavailable',e));
