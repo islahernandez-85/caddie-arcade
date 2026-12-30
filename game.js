@@ -67,17 +67,6 @@ const originalBody=[...golfer.children];
 const equipment=arms.children.filter(o=>o===club||o===grip||o.geometry?.type==='BoxGeometry');
 import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('./assets/realistic-golfer.glb',async gltf=>{
  let model=gltf.scene;
- try {
-  if(!gltf.animations.length){
-   window.THREE={...T,GLTFLoader:(await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js')).GLTFLoader};
-   await import('https://easy-rig.vercel.app/api/easyrig');
-   if(!window.EasyRig)throw new Error('EasyRig unavailable');
-   window.EasyRig.init({debug:true,config:{enableMuscleSystem:false,enableFacialRig:false}});
-   const rig=await window.EasyRig.load('caddie-golfer',model);
-   model=rig.getModel();
-   console.info('Golfer automatic rig loaded',rig.getSkeleton());
-  }
- }catch(error){console.warn('Golfer automatic rig failed',error);}
  model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model),height=bounds.max.y-bounds.min.y;
  if(!Number.isFinite(height)||height<.001)return;
@@ -116,7 +105,7 @@ import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoad
  }
  })().catch(e=>console.warn('Motion capture setup failed',e));
 
-},undefined,()=>console.warn('Golfer asset unavailable'))).catch(e=>console.warn('Golfer loader unavailable',e));
+},undefined,error=>{console.error('Golfer asset unavailable',error);document.getElementById('status').textContent='Realistic golfer failed to load';})).catch(e=>console.warn('Golfer loader unavailable',e));
 function animateHuman(dt,walking){
  if(!humanMixer)return;
  const next=swing>=0?(humanActions[$('club').value==='Putter'?'putt':'swing']||humanActions.idle):walking?humanActions.walk:humanActions.idle;
