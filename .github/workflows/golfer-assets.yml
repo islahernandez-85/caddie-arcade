@@ -1,0 +1,33 @@
+name: Import rigged human
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/golfer-assets.yml'
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p assets
+          curl -fL --retry 3 https://tevy.dev/models/casual-walker/v1/lod0.glb -o assets/golfer.glb
+          python - <<'PY'
+          import struct,json
+          with open('assets/golfer.glb','rb') as f:
+              magic,version,length=struct.unpack('<4sII',f.read(12))
+              assert magic==b'glTF' and version==2
+              size,kind=struct.unpack('<II',f.read(8))
+              d=json.loads(f.read(size))
+              assert d.get('skins') and d.get('animations')
+              print([a.get('name') for a in d['animations']])
+          PY
+          echo 'Casual Walker by tevy, CC0 1.0, https://tevy.dev/models/casual-walker' > assets/GOLFER-LICENSE.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets/golfer.glb assets/GOLFER-LICENSE.txt
+          git diff --cached --quiet || git commit -m 'Add rigged human asset'
+          git pull --rebase
+          git push
