@@ -26,22 +26,7 @@ jobs:
           names={a['name'] for a in d.get('animations',[])}
           assert {'Idle','Walk','Swing','Putt'} <= names, names
           PY
-      - run: |
-          python - <<'PY'
-          from pathlib import Path
-          p=Path('game.js')
-          s=p.read_text().replace('./assets/realistic-golfer.glb','./assets/animated-golfer.glb')
-          a=s.index(' // Motion data:')
-          b=s.index('\n},undefined,error',a)
-          s=s[:a]+s[b:]
-          s=s.replace('humanAction=humanActions.idle;', 'for(const key of ["swing","putt"]){const action=humanActions[key];if(action){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;}}\n humanAction=humanActions.idle;')
-          p.write_text(s)
-          p=Path('index.html')
-          import re
-          p.write_text(re.sub(r'game\.js(?:\?[^"\x27 ]*)?', 'game.js?v=animated-golfer-10',p.read_text()))
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/animated-golfer.glb game.js index.html
-          git commit -m "Integrate validated animated golfer" || exit 0
-          git push
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golfer-rig-candidate
+          path: assets/animated-golfer.glb
