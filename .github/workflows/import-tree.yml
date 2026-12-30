@@ -1,0 +1,49 @@
+name: Import realistic tree
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/import-tree.yml
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python - <<'PY'
+          import requests,pathlib
+          data=requests.get('https://api.polyhaven.com/files/tree_small_02',timeout=60).json()
+          def walk(d):
+              if isinstance(d,dict):
+                  if 'url' in d: yield d
+                  for v in d.values(): yield from walk(v)
+          entries=list(walk(data['gltf']['1k']))
+          for e in entries:
+              u=e['url']
+              if u.endswith('.gltf'):
+                  p=pathlib.Path('/tmp/tree')/u.split('/')[-1]
+                  p.parent.mkdir(exist_ok=True)
+                  p.write_bytes(requests.get(u,timeout=120).content)
+                  import json,urllib.parse
+                  g=json.loads(p.read_text())
+                  for a in g.get('buffers',[])+g.get('images',[]):
+                      uri=a.get('uri','')
+                      if not uri or uri.startswith('data:'): continue
+                      dest=p.parent/uri
+                      dest.parent.mkdir(parents=True,exist_ok=True)
+                      resp=requests.get(urllib.parse.urljoin(u,uri),timeout=120)
+                      resp.raise_for_status()
+                      dest.write_bytes(resp.content)
+                  pathlib.Path('/tmp/tree-path').write_text(str(p))
+                  break
+          else: raise RuntimeError('No glTF found')
+          PY
+          npm install --no-save @gltf-transform/cli
+          npx gltf-transform optimize "$(cat /tmp/tree-path)" assets/tree-realistic.glb --compress false --simplify-ratio 0.01 --texture-size 1024
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add assets/tree-realistic.glb
+          git commit -m "Add optimised realistic tree asset"
+          git push
