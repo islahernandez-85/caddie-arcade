@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y blender
-      - run: blender -b --python-exit-code 1 --python scripts/rig_golfer.py
+      - run: curl -fL https://download.blender.org/release/Blender4.2/blender-4.2.0-linux-x64.tar.xz -o /tmp/blender.tar.xz && tar -xf /tmp/blender.tar.xz -C /tmp
+      - run: /tmp/blender-4.2.0-linux-x64/blender -b --python-exit-code 1 --python scripts/rig_golfer.py
       - run: |
           python - <<'PY'
           import json,struct
