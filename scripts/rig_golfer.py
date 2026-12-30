@@ -40,6 +40,7 @@ bone("head",(0,0,1.48),(0,0,1.8),"chest")
 for s,x in [("L",1),("R",-1)]:
     bone("upperarm"+s,(x*.19,0,1.43),(x*.29,0,1.15),"chest")
     bone("forearm"+s,(x*.29,0,1.15),(x*.32,-.03,.91),"upperarm"+s)
+    bone("hand"+s,(x*.32,-.03,.91),(x*.32,-.03,.82),"forearm"+s)
     bone("thigh"+s,(x*.11,0,.91),(x*.12,0,.48),"hips")
     bone("shin"+s,(x*.12,0,.48),(x*.12,0,.10),"thigh"+s)
     bone("foot"+s,(x*.12,0,.10),(x*.12,-.17,.04),"shin"+s)
@@ -60,6 +61,21 @@ for o in meshes:
         for w,n in weights:groups[n].add([v.index],w/total,"REPLACE")
     o.parent=rig
     mod=o.modifiers.new("Golfer skin","ARMATURE");mod.object=rig;mod.use_deform_preserve_volume=True
+# Separate rigid club from deformable skin; parent to the lead hand.
+bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=.009,depth=.94)
+shaft=bpy.context.object
+shaft.name="ClubShaft"
+shaft.parent=rig
+shaft.parent_type="BONE"
+shaft.parent_bone="handL"
+shaft.location=(0,.48,0)
+shaft.rotation_euler=(math.pi/2,0,0)
+bpy.ops.mesh.primitive_cube_add(size=1)
+head=bpy.context.object
+head.name="ClubHead"
+head.parent=shaft
+head.location=(0,0,.47)
+head.scale=(.12,.055,.045)
 bpy.context.scene.render.fps=30
 for name,frames in {
 "Idle":[(1,0),(31,.025),(61,0)],
@@ -89,5 +105,5 @@ for name,frames in {
 for track in rig.animation_data.nla_tracks:track.mute=False
 bpy.ops.object.select_all(action="DESELECT")
 rig.select_set(True)
-for o in meshes:o.select_set(True)
+for o in meshes+[shaft,head]:o.select_set(True)
 bpy.ops.export_scene.gltf(filepath="assets/animated-golfer.glb",export_format="GLB",use_selection=True,export_animations=True,export_nla_strips=True)
