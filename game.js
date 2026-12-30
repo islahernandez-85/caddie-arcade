@@ -65,7 +65,7 @@ $('club').addEventListener('change',()=>{const c=$('club').value;clubHead.scale.
 let humanMixer=null,humanActions={},humanAction=null,humanModel=null;
 const originalBody=[...golfer.children];
 const equipment=arms.children.filter(o=>o===club||o===grip||o.geometry?.type==='BoxGeometry');
-import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('./assets/realistic-golfer.glb',async gltf=>{
+import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('./assets/animated-golfer.glb',async gltf=>{
  let model=gltf.scene;
  model.updateMatrixWorld(true);
  const bounds=new T.Box3().setFromObject(model),height=bounds.max.y-bounds.min.y;
@@ -79,31 +79,8 @@ import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoad
  originalBody.forEach(o=>{if(o!==shoulders)o.visible=false;});
  arms.children.forEach(o=>{o.visible=gltf.animations.length>0&&equipment.includes(o);});
  golfer.add(model);humanModel=model;humanMixer=mixer;
+ for(const key of ["swing","putt"]){const action=humanActions[key];if(action){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;}}
  humanAction=humanActions.idle;humanAction?.play();
- // Motion data: CMU Graphics Lab, NSF EIA-0196217, BVH conversion by Bruce Hahne.
- (async()=>{
- const {BVHLoader}=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/BVHLoader.js');
- const bones=[];model.traverse(o=>{if(o.isBone)bones.push(o);});
- if(!bones.length)throw Error('No golfer skeleton available for motion capture');
- const normal=n=>n.toLowerCase().replace(/mixamorig|[^a-z0-9]/g,'');
- const aliases={hips:'hip',leftupleg:'lhipjoint',rightupleg:'rhipjoint',leftleg:'ltibia',rightleg:'rtibia',leftarm:'lhumerus',rightarm:'rhumerus',leftforearm:'lradius',rightforearm:'rradius',leftfoot:'lfoot',rightfoot:'rfoot',spine:'lowerback',spine1:'upperback',spine2:'thorax',neck:'lowerneck',head:'head'};
- for(const [name,subject,id] of [['walk','007','07_01'],['swing','064','64_01'],['putt','064','64_11']]){
- try{
- const data=await new BVHLoader().loadAsync('https://raw.githubusercontent.com/una-dinosauria/cmu-mocap/master/data/'+subject+'/'+id+'.bvh');
- const tracks=[];
- for(const track of data.clip.tracks){
- if(!track.name.endsWith('.quaternion'))continue;
- const source=normal(track.name.replace(/^.*\[/,'').replace(/\].*$/,'').replace(/\.quaternion$/,''));
- const target=bones.find(b=>normal(b.name)===source||aliases[normal(b.name)]===source);
- if(target){const t=track.clone();t.name=target.uuid+'.quaternion';tracks.push(t);}
- }
- if(!tracks.length)throw Error('No matching motion joints');
- const action=mixer.clipAction(new T.AnimationClip(name,data.clip.duration,tracks));
- if(name!=='walk'){action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true;}
- humanActions[name]=action;
- }catch(e){console.warn('Motion capture '+name+' unavailable',e);}
- }
- })().catch(e=>console.warn('Motion capture setup failed',e));
 
 },undefined,error=>{console.error('Golfer asset unavailable',error);document.getElementById('status').textContent='Realistic golfer failed to load';})).catch(e=>console.warn('Golfer loader unavailable',e));
 function animateHuman(dt,walking){
