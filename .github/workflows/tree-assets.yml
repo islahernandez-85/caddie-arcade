@@ -1,0 +1,41 @@
+name: Import vegetation
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/tree-assets.yml']
+permissions:
+  contents: write
+jobs:
+  trees:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          mkdir -p assets/trees
+          python3 - <<'PY'
+          import urllib.request,json,pathlib
+          root=pathlib.Path('assets/trees')
+          data=json.load(urllib.request.urlopen('https://api.polyhaven.com/files/tree_small_02'))
+          entry=data['gltf']['1k']['gltf']
+          urllib.request.urlretrieve(entry['url'],root/'tree.gltf')
+          for name,info in entry.get('include',{}).items():
+              p=root/name
+              p.parent.mkdir(parents=True,exist_ok=True)
+              urllib.request.urlretrieve(info['url'],p)
+          PY
+          npx --yes @gltf-transform/cli copy assets/trees/tree.gltf assets/tree.glb
+          rm -rf assets/trees
+          mkdir -p assets/addons/loaders assets/addons/utils
+          curl -fL https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js -o assets/addons/loaders/GLTFLoader.js
+          curl -fL https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js -o assets/addons/utils/BufferGeometryUtils.js
+          sed -i "s/from 'three'/from '..\/..\/three.module.js'/" assets/addons/{loaders/GLTFLoader,utils/BufferGeometryUtils}.js
+          printf '\nTree Small 02: Poly Haven, CC0.\n' >> assets/CREDITS.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets
+          git diff --cached --quiet || git commit -m 'Import CC0 tree model and GLTF loader'
+          git pull --rebase
+          git push
