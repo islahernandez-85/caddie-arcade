@@ -19,7 +19,22 @@ for(let i=0;i<fp.count;i++){const x=fp.getX(i),z=fp.getZ(i);fp.setX(i,x*(.85+.12
 fairwayGeo.setAttribute('color',new T.Float32BufferAttribute(colours,3));fairwayGeo.computeVertexNormals();
 const fairway=mesh(fairwayGeo,0xffffff,0,.005,-105);fairway.material.vertexColors=true;fairway.material.roughness=.96;
 const fairwayEntry={mat:fairway.material,w:24,h:260,tint:0xffffff};turfMaterials.push(fairwayEntry);for(const [key,tex] of Object.entries(maps))applyTurf(fairwayEntry,key,tex);
-for(let i=0;i<14;i++){const hill=mesh(new T.SphereGeometry(1,32,20),0x527a40,(i%2?1:-1)*(49+i%3*12),-2,10-i*19);hill.scale.set(22,5+i%4*2,24);hill.castShadow=false;}for(let i=0;i<90;i++){let x=(i%2?1:-1)*(19+Math.random()*55),z=20-Math.random()*260;mesh(new T.CylinderGeometry(.22,.45,5,8),0x65452e,x,2.5,z);for(let j=0;j<7;j++){const a=j*2.399;const crown=mesh(new T.IcosahedronGeometry(1,2),[0x315b28,0x3e7132,0x254b29][j%3],x+Math.cos(a)*1.6,5.1+j*.42,z+Math.sin(a)*1.6);crown.scale.set(2.1,2.8,2.0)}}
+for(let i=0;i<14;i++){const hill=mesh(new T.SphereGeometry(1,32,20),0x527a40,(i%2?1:-1)*(49+i%3*12),-2,10-i*19);hill.scale.set(22,5+i%4*2,24);hill.castShadow=false;}const treePositions=[];const treeFallback=[];for(let i=0;i<90;i++){let x=(i%2?1:-1)*(19+Math.random()*55),z=20-Math.random()*260;treePositions.push([x,z]);treeFallback.push(mesh(new T.CylinderGeometry(.22,.45,5,8),0x65452e,x,2.5,z));for(let j=0;j<7;j++){const a=j*2.399;const crown=mesh(new T.IcosahedronGeometry(1,2),[0x315b28,0x3e7132,0x254b29][j%3],x+Math.cos(a)*1.6,5.1+j*.42,z+Math.sin(a)*1.6);crown.scale.set(2.1,2.8,2.0);treeFallback.push(crown)}}
+
+import('./assets/addons/loaders/GLTFLoader.js').then(({GLTFLoader})=>new GLTFLoader().load('./assets/tree.glb',gltf=>{
+ const model=gltf.scene;model.updateMatrixWorld(true);
+ const bounds=new T.Box3().setFromObject(model);const height=bounds.max.y-bounds.min.y;
+ if(!Number.isFinite(height)||height<.001)return;
+ const parts=[];model.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)parts.push(o);});
+ if(!parts.length)return;
+ const matrix=new T.Matrix4(), transform=new T.Object3D();
+ for(const part of parts){
+ const instances=new T.InstancedMesh(part.geometry,part.material,treePositions.length);
+ treePositions.forEach(([x,z],i)=>{const scale=(6+2*Math.sin(i*17.3))/height;transform.position.set(x,-bounds.min.y*scale,z);transform.rotation.y=i*2.399;transform.scale.setScalar(scale);transform.updateMatrix();matrix.multiplyMatrices(transform.matrix,part.matrixWorld);instances.setMatrixAt(i,matrix);});
+ instances.castShadow=true;instances.receiveShadow=true;scene.add(instances);
+ }
+ treeFallback.forEach(o=>scene.remove(o));
+},undefined,()=>{})).catch(()=>{});
 for(let i=0;i<12;i++){const x=i%2?13:-13,z=-12-i*17;const bunker=mesh(new T.SphereGeometry(1,48,24),0xc9b58b,x,.025,z);bunker.scale.set(4,.035,6);bunker.material.roughness=1;const sand=document.createElement('canvas');sand.width=sand.height=128;const sc=sand.getContext('2d');sc.fillStyle='#cbb78f';sc.fillRect(0,0,128,128);for(let k=0;k<14000;k++){const v=145+Math.random()*95;sc.fillStyle=`rgb(${v},${v*.91},${v*.73})`;sc.fillRect(Math.random()*128,Math.random()*128,1,1)}const st=new T.CanvasTexture(sand);st.wrapS=st.wrapT=T.RepeatWrapping;st.repeat.set(6,6);st.colorSpace=T.SRGBColorSpace;bunker.material.map=st;bunker.material.bumpMap=st;bunker.material.bumpScale=.018}
 // Photographic sand maps, retaining the procedural fallback until imports finish.
 const sandBunkers=scene.children.filter(o=>o.isMesh&&o.material?.bumpScale===.018);
